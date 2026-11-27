@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3b4cca">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="saMPa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<link rel="icon" type="image/png" href="img/icone-192.png">
+<title>saMPa · Mapas</title>
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="css/app.css?v=202611271755">
+</head>
+<body>
+<div id="app">
+  <aside id="lateral">
+    <header class="marca">
+      <div class="marca-nome">saMPa</div>
+      <div class="marca-sub">Mapas da cidade de São Paulo</div>
+    </header>
+    <nav id="abas" role="tablist">
+      <button data-aba="camadas" class="ativa"><span class="aba-ico" data-ico="camadas"></span><span class="aba-txt">Camadas</span></button>
+      <button data-aba="eleicoes"><span class="aba-ico" data-ico="eleicoes"></span><span class="aba-txt">Eleições</span></button>
+      <button data-aba="calor"><span class="aba-ico" data-ico="calor"></span><span class="aba-txt">Calor</span></button>
+      <button data-aba="ferramentas"><span class="aba-ico" data-ico="ferramentas"></span><span class="aba-txt">Ferramentas</span></button>
+      <button data-aba="dados"><span class="aba-ico" data-ico="dados"></span><span class="aba-txt">Dados</span></button>
+      <button data-aba="mapas"><span class="aba-ico" data-ico="mapas"></span><span class="aba-txt">Mapas</span></button>
+    </nav>
+    <button id="puxador" type="button" aria-label="Aumentar ou diminuir o painel"><span></span></button>
+    <section class="painel ativo" id="painel-camadas"></section>
+    <section class="painel" id="painel-eleicoes"></section>
+    <section class="painel" id="painel-calor"></section>
+    <section class="painel" id="painel-ferramentas">
+      <details class="ferr" data-ferr="raio" open>
+        <summary><span class="ferr-ico" data-ico="raio"></span><span class="ferr-txt"><strong>Raio</strong><small>Quem mora, vota e o que existe num círculo</small></span></summary>
+        <div class="ferr-corpo" id="painel-raio"></div>
+      </details>
+      <details class="ferr" data-ferr="desenho">
+        <summary><span class="ferr-ico" data-ico="desenho"></span><span class="ferr-txt"><strong>Desenho livre</strong><small>Caneta, spray, setas, formas e textos</small></span></summary>
+        <div class="ferr-corpo" id="painel-desenho"></div>
+      </details>
+      <details class="ferr" data-ferr="comparar">
+        <summary><span class="ferr-ico" data-ico="comparar"></span><span class="ferr-txt"><strong>Comparativo</strong><small>Dois mapas lado a lado, andando juntos</small></span></summary>
+        <div class="ferr-corpo" id="painel-comparar"></div>
+      </details>
+      <details class="ferr" data-ferr="local">
+        <summary><span class="ferr-ico" data-ico="local"></span><span class="ferr-txt"><strong>Onde estou</strong><small>Sua posição no mapa, pelo GPS</small></span></summary>
+        <div class="ferr-corpo" id="painel-local"></div>
+      </details>
+    </section>
+    <section class="painel" id="painel-dados"></section>
+    <section class="painel" id="painel-mapas"></section>
+  </aside>
+
+  <main id="area-mapa">
+    <div id="barra">
+      <input id="titulo-mapa" type="text" value="Novo mapa" aria-label="Título do mapa" spellcheck="false">
+      <button id="btn-menu-barra" type="button" class="so-celular" aria-expanded="false" aria-controls="barra-controles" aria-label="Opções do mapa"><span class="aba-ico" data-ico="menu"></span></button>
+      <div class="barra-controles" id="barra-controles">
+        <label>Mapa base
+          <select id="sel-base"></select>
+        </label>
+        <label>Fronteira
+          <select id="sel-fronteira"></select>
+        </label>
+        <button id="btn-fronteira-estilo" class="mini" aria-expanded="false" aria-controls="pop-fronteira" title="Cor, espessura e área fora da cidade">Estilo</button>
+        <label class="check"><input type="checkbox" id="chk-rotulos" checked> Nomes</label>
+        <button id="btn-exportar" class="primario">Exportar JPG</button>
+      </div>
+    </div>
+    <div id="mapa-wrap"><div id="mapa"></div></div>
+    <div id="legenda" class="cartao"></div>
+    <button id="btn-legenda" type="button" class="cartao so-celular oculto" aria-expanded="false">Legenda</button>
+    <aside id="detalhes" class="cartao oculto">
+      <div class="detalhes-topo"><strong id="detalhes-titulo">Detalhes</strong><button id="detalhes-fechar" aria-label="Fechar">×</button></div>
+      <div id="detalhes-corpo"></div>
+    </aside>
+    <div id="aviso" class="oculto"></div>
+    <div id="dica-mapa" class="oculto"></div>
+    <div id="pop-fronteira" class="cartao pop oculto" role="dialog" aria-label="Estilo da fronteira">
+      <div class="pop-tit">Linhas da fronteira</div>
+      <div class="ed-linha"><label>Cor <input type="color" id="fr-cor"></label><button class="mini" id="fr-auto" type="button">Automática</button></div>
+      <div class="ed-linha"><label class="ed-cresce">Espessura <input type="range" id="fr-esp" min="0.25" max="5" step="0.25"></label><span id="fr-esp-v" class="pop-valor"></span></div>
+      <div class="ed-linha"><label class="ed-cresce">Opacidade <input type="range" id="fr-opac" min="5" max="100"></label></div>
+      <div class="ed-linha"><label>Traço <select id="fr-traco"><option value="continua">Contínuo</option><option value="tracejada">Tracejado</option><option value="pontilhada">Pontilhado</option></select></label></div>
+      <label class="check"><input type="checkbox" id="fr-halo"> Contorno claro por baixo da linha</label>
+      <div class="pop-tit">Fora da cidade</div>
+      <div class="seg" role="radiogroup">
+        <label><input type="radio" name="fr-modo" value="mostrar"> Mostrar</label>
+        <label><input type="radio" name="fr-modo" value="esmaecer"> Esmaecer</label>
+        <label><input type="radio" name="fr-modo" value="apagar"> Apagar</label>
+      </div>
+      <div class="ed-linha" id="fr-int-l"><label class="ed-cresce">Intensidade <input type="range" id="fr-int" min="10" max="95"></label></div>
+      <div class="ed-linha" id="fr-mcor-l"><label>Cor do fundo <input type="color" id="fr-mcor"></label><button class="mini" id="fr-mauto" type="button">Automática</button></div>
+      <div class="pop-rodape"><button class="mini" id="fr-padrao" type="button">Voltar ao padrão</button></div>
+    </div>
+  </main>
+</div>
+
+<div id="modal-exportar" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="exp-tit">
+  <div class="modal-caixa modal-larga">
+    <h2 id="exp-tit">Exportar imagem</h2>
+    <div class="exp-colunas">
+      <section>
+        <h3>Tamanho e arquivo</h3>
+        <label>Formato <select id="exp-formato"></select></label>
+        <div class="exp-linha"><span>Arquivo</span><div class="ed-seg" id="exp-arquivo"><button type="button" data-v="jpg">JPG</button><button type="button" data-v="png">PNG (sem perda)</button></div></div>
+        <label id="exp-qualidade-l">Qualidade do JPG <input id="exp-qualidade" type="range" min="70" max="100" value="92"> <span id="exp-qualidade-v">92%</span></label>
+        <h3>Textos</h3>
+        <label>Subtítulo <input id="exp-subtitulo" type="text" placeholder="Ex.: 2º turno de 2024, % dos votos válidos"></label>
+        <label>Nota no rodapé <input id="exp-nota" type="text" placeholder="Ex.: Elaboração: Laboratório de Inovação"></label>
+        <h3>O que aparece no mapa</h3>
+        <div class="exp-grade-checks">
+          <label class="check"><input type="checkbox" id="exp-titulo"> Título e subtítulo</label>
+          <label class="check"><input type="checkbox" id="exp-fontes"> Fontes e data</label>
+          <label class="check"><input type="checkbox" id="exp-escala"> Barra de escala</label>
+          <label class="check"><input type="checkbox" id="exp-norte"> Seta do norte</label>
+          <label class="check"><input type="checkbox" id="exp-legenda"> Legenda</label>
+        </div>
+        <div id="exp-legenda-opcoes" class="exp-bloco">
+          <label>Posição da legenda <select id="exp-legpos"><option value="ie">Embaixo, à esquerda</option><option value="id">Embaixo, à direita</option><option value="se">Em cima, à esquerda</option><option value="sd">Em cima, à direita</option></select></label>
+          <div class="exp-sub">Partes da legenda</div>
+          <div id="exp-blocos"></div>
+        </div>
+      </section>
+      <section>
+        <h3>Ficha dos raios</h3>
+        <p id="exp-ficha-vazio" class="dica">Para incluir população, equipamentos e outros números de uma área, crie um raio na aba Raio.</p>
+        <div id="exp-ficha-tudo">
+          <label class="check"><input type="checkbox" id="exp-ficha"> Incluir a ficha com os números de cada raio</label>
+          <div id="exp-ficha-opcoes" class="exp-bloco">
+            <label>Onde <select id="exp-ficha-pos"><option value="auto">Automático (lateral se deitada, embaixo se em pé)</option><option value="lateral">Na lateral direita</option><option value="embaixo">Embaixo do mapa</option></select></label>
+            <div id="exp-raios"></div>
+            <div class="exp-sub">Números</div>
+            <div id="exp-itens" class="exp-grade-checks"></div>
+            <div class="exp-sub">Equipamentos</div>
+            <div class="exp-grade-checks">
+              <label class="check"><input type="checkbox" id="exp-equip-cont"> Quantidade por tipo</label>
+              <label class="check"><input type="checkbox" id="exp-equip-nomes"> Nomes</label>
+            </div>
+            <label id="exp-nomes-max-l">Nomes por tipo <select id="exp-nomes-max"><option value="3">até 3</option><option value="5">até 5</option><option value="8">até 8</option><option value="15">até 15</option><option value="todos">todos</option></select></label>
+            <div class="exp-sub">Tipos de equipamento</div>
+            <div id="exp-cats" class="exp-grade-checks"></div>
+            <p class="dica">Se a ficha não couber, o app diminui a letra e mostra menos nomes.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="modal-botoes">
+      <button id="exp-cancelar">Cancelar</button>
+      <button id="exp-gerar" class="primario">Gerar JPG</button>
+    </div>
+  </div>
+</div>
+<div id="cobertura" class="oculto"><div>Gerando imagem…</div></div>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/pmtiles.js"></script>
+<script src="vendor/deck.min.js"></script>
+<script src="vendor/turf.min.js"></script>
+<script src="vendor/papaparse.min.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="js/config.js?v=202611271755"></script>
+<script src="js/estado.js?v=202611271755"></script>
+<script src="js/mapa.js?v=202611271755"></script>
+<script src="js/legenda.js?v=202611271755"></script>
+<script src="js/simbolos.js?v=202611271755"></script>
+<script src="js/camadas.js?v=202611271755"></script>
+<script src="js/eleicoes.js?v=202611271755"></script>
+<script src="js/calor.js?v=202611271755"></script>
+<script src="js/raio.js?v=202611271755"></script>
+<script src="js/dados.js?v=202611271755"></script>
+<script src="js/desenho.js?v=202611271755"></script>
+<script src="js/comparar.js?v=202611271755"></script>
+<script src="js/local.js?v=202611271755"></script>
+<script src="js/mapas.js?v=202611271755"></script>
+<script src="js/nuvem.js?v=202611271755"></script>
+<script src="js/admin.js?v=202611271755"></script>
+<script src="js/exportar.js?v=202611271755"></script>
+<script src="js/main.js?v=202611271755"></script>
+</body>
+</html>
