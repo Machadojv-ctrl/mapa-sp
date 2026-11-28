@@ -14,7 +14,7 @@ App.modulos.desenho = {
     const salvo = App.lsGet('sampa.desenho.op', null);
     if (salvo) Object.assign(this.op, salvo);
     document.getElementById('painel-desenho').innerHTML = `
-      <p class="dica">Escolha uma ferramenta na barra que aparece sobre o mapa e desenhe com o dedo ou o mouse. Para mexer no mapa enquanto desenha, use a ferramenta de mover, a roda do mouse ou dois dedos para o zoom.</p>
+      <p class="dica">Escolha uma ferramenta na barra que aparece sobre o mapa e desenhe com o dedo ou o mouse. Para mexer no mapa enquanto desenha: no computador, segure a barra de espaço e arraste (ou arraste com o botão direito) e use a roda do mouse para o zoom; no celular, use dois dedos. A ferramenta de mover (a primeira da barra) também deixa o mapa livre.</p>
       <div class="linha-botoes"><button id="de-comecar" class="primario" type="button">Começar a desenhar</button>
         <button id="de-limpar" type="button" class="perigo">Apagar todos</button></div>
       <div class="ed-linha"><label class="ed-cresce">Espessura <input type="range" id="de-esp" min="1" max="16" step="1"></label><span class="pop-valor" id="de-esp-v"></span></div>
@@ -68,8 +68,20 @@ App.modulos.desenho = {
     window.addEventListener('pointerup', (e) => this.aoSoltar(e));
     window.addEventListener('pointercancel', (e) => { this.ponteiros.delete(e.pointerId); this.cancelarTraco(); });
     cont.addEventListener('dblclick', (e) => { if (this.ativo && this.ferramenta === 'poligono') { e.preventDefault(); e.stopPropagation(); this.fecharPoligono(); } }, true);
+    // Mover o mapa sem sair do desenho: espaço + arrastar, botão direito, roda do mouse ou dois dedos.
+    // O arrasto do mapa com o botão esquerdo (e com um dedo) só é bloqueado enquanto uma ferramenta de desenho está ativa.
+    const mapaEl = document.getElementById('mapa');
+    mapaEl.addEventListener('mousedown', (e) => { if (this.ocupado() && e.button === 0 && !this.espaco && !(e.target.closest && e.target.closest('.maplibregl-ctrl'))) e.stopPropagation(); }, true);
+    ['touchstart', 'touchmove'].forEach(ev => mapaEl.addEventListener(ev, (e) => { if (this.ocupado() && e.touches.length === 1 && !(e.target.closest && e.target.closest('.maplibregl-ctrl'))) e.stopPropagation(); }, { capture: true, passive: true }));
+    cont.addEventListener('contextmenu', (e) => { if (this.ativo) e.preventDefault(); });
+    const campo = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName);
     document.addEventListener('keydown', (e) => {
-      if (!this.ativo || /INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName)) return;
+      if (e.code === 'Space' && this.ocupado() && !campo()) { e.preventDefault(); if (!this.espaco) { this.espaco = true; this.cursor(); } }
+    });
+    document.addEventListener('keyup', (e) => { if (e.code === 'Space' && this.espaco) { e.preventDefault(); this.espaco = false; this.cursor(); } });
+    window.addEventListener('blur', () => { if (this.espaco) { this.espaco = false; this.cursor(); } });
+    document.addEventListener('keydown', (e) => {
+      if (!this.ativo || campo()) return;
       if (e.key === 'Escape') { if (this.poli) { this.poli = null; this.desenharTemp(); } else this.parar(); }
       else if (e.key === 'Enter' && this.poli) this.fecharPoligono();
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? this.refazerUm() : this.desfazer(); }
@@ -98,6 +110,7 @@ App.modulos.desenho = {
     document.body.classList.add('desenhando');
     this.escolher(this.ferramenta === 'mover' ? 'caneta' : this.ferramenta);
     const bt = document.getElementById('de-comecar'); bt.textContent = 'Desenhando… (parar)';
+    App.aviso(App.ehCelular() || matchMedia('(hover: none)').matches ? 'Para mexer no mapa enquanto desenha, use dois dedos.' : 'Para mexer no mapa enquanto desenha: segure a barra de espaço e arraste, ou arraste com o botão direito. A roda do mouse dá zoom.', 5000);
   },
   parar() {
     if (!this.ativo) return;
@@ -107,7 +120,7 @@ App.modulos.desenho = {
     this.barra.classList.add('oculto');
     document.body.classList.remove('desenhando');
     const m = App.mapa; m.dragPan.enable(); m.doubleClickZoom.enable(); m.boxZoom.enable();
-    m.getCanvas().style.cursor = '';
+    this.espaco = false; this.panManual = null; this.cursor();
     document.getElementById('de-comecar').textContent = 'Começar a desenhar';
     this.desenharTemp();
   },
@@ -116,10 +129,19 @@ App.modulos.desenho = {
     if (this.poli && f !== 'poligono') { if (this.poli.ll.length >= 3) this.fecharPoligono(); else this.poli = null; }
     this.ferramenta = f;
     const m = App.mapa, mover = f === 'mover';
-    if (mover) { m.dragPan.enable(); m.doubleClickZoom.enable(); } else { m.dragPan.disable(); m.doubleClickZoom.disable(); }
+    m.dragPan.enable();
+    if (mover) m.doubleClickZoom.enable(); else m.doubleClickZoom.disable();
     m.boxZoom.disable();
-    m.getCanvas().style.cursor = mover ? '' : f === 'borracha' ? 'cell' : f === 'texto' ? 'text' : 'crosshair';
-    this.sincronizarBarra(); this.desenharTemp();
+    this.cursor(); this.sincronizarBarra(); this.desenharTemp();
+  },
+  // cursor do mouse conforme a ferramenta (por classe, para não ser trocado pela mãozinha do mapa)
+  cursor() {
+    const el = document.getElementById('mapa'); if (!el) return;
+    el.classList.remove('cur-mira', 'cur-borracha', 'cur-texto', 'cur-mao', 'cur-mao-arrasta');
+    if (!this.ativo || this.ferramenta === 'mover') return;
+    if (this.panManual) el.classList.add('cur-mao-arrasta');
+    else if (this.espaco) el.classList.add('cur-mao');
+    else el.classList.add(this.ferramenta === 'borracha' ? 'cur-borracha' : this.ferramenta === 'texto' ? 'cur-texto' : 'cur-mira');
   },
 
   ponto(e) {
@@ -130,7 +152,9 @@ App.modulos.desenho = {
 
   aoBaixar(e) {
     if (!this.ocupado()) return;
+    if (e.pointerType === 'mouse' && (e.button === 2 || e.button === 1)) { e.preventDefault(); this.panManual = { x: e.clientX, y: e.clientY, id: e.pointerId }; this.cursor(); return; }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (this.espaco) return; // espaço segurado: o próprio mapa arrasta
     if (e.target.closest && e.target.closest('.maplibregl-ctrl')) return;
     this.ponteiros.add(e.pointerId);
     if (this.ponteiros.size > 1) { this.cancelarTraco(); return; } // dois dedos: zoom do mapa
@@ -146,6 +170,10 @@ App.modulos.desenho = {
   },
 
   aoMover(e) {
+    if (this.panManual && e.pointerId === this.panManual.id) {
+      App.mapa.panBy([this.panManual.x - e.clientX, this.panManual.y - e.clientY], { duration: 0 });
+      this.panManual.x = e.clientX; this.panManual.y = e.clientY; return;
+    }
     if (!this.ocupado()) return;
     if (this.ferramenta === 'poligono' && this.poli && e.pointerType === 'mouse' && !this.temp) { this.poli.cursor = this.ponto(e).ll; this.desenharTemp(); return; }
     const t = this.temp; if (!t || !this.ponteiros.has(e.pointerId)) return;
@@ -161,6 +189,7 @@ App.modulos.desenho = {
   },
 
   aoSoltar(e) {
+    if (this.panManual && e.pointerId === this.panManual.id) { this.panManual = null; this.cursor(); return; }
     if (!this.ponteiros.has(e.pointerId)) return;
     this.ponteiros.delete(e.pointerId);
     const t = this.temp; this.temp = null;

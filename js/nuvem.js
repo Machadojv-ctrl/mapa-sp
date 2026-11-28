@@ -110,7 +110,7 @@ App.nuvem = {
       if (!el) {
         el = document.createElement('div'); el.id = 'auth';
         el.innerHTML = `<div class="auth-caixa" role="dialog" aria-modal="true" aria-labelledby="auth-tit">
-          <div class="auth-marca"><div class="marca-nome">saMPa</div><div class="marca-sub">Mapas da cidade de São Paulo</div></div>
+          <div class="auth-marca">${App.marcaHTML()}<div class="marca-sub">${App.esc(App.marca.subtitulo)}</div></div>
           <div id="auth-corpo"></div></div>`;
         document.body.appendChild(el);
       }
@@ -175,7 +175,7 @@ App.nuvem = {
         });
       } else if (nome === 'esqueci') {
         corpo.innerHTML = `<h1 id="auth-tit">Esqueci a senha</h1>
-          <p>Fale com o administrador do saMPa. Ele cria uma senha provisória para você na área de administração.</p>
+          <p>Fale com o administrador do ${App.esc(App.marca.nome)}. Ele cria uma senha provisória para você na área de administração.</p>
           <p class="dica">Depois de entrar com a senha provisória, troque por uma sua no botão da sua conta, no alto da tela.</p>
           <button class="largo" type="button" data-ir="entrar">Voltar</button>`;
       } else if (nome === 'espera') {
@@ -187,7 +187,7 @@ App.nuvem = {
         corpo.querySelector('#au-de-novo').addEventListener('click', () => resolve());
       } else if (nome === 'bloqueado' || nome === 'sem-perfil') {
         corpo.innerHTML = nome === 'bloqueado'
-          ? `<h1 id="auth-tit">Acesso suspenso</h1><p>Seu acesso ao saMPa está suspenso. Fale com o administrador.</p>`
+          ? `<h1 id="auth-tit">Acesso suspenso</h1><p>Seu acesso ao ${App.esc(App.marca.nome)} está suspenso. Fale com o administrador.</p>`
           : `<h1 id="auth-tit">Conta não encontrada</h1><p>Não encontramos o seu perfil. A conta pode ter sido removida. Peça acesso de novo ou fale com o administrador.</p>`;
         corpo.insertAdjacentHTML('beforeend', `<button class="largo" type="button" id="au-sair">Sair</button>`);
       } else if (nome === 'sem-dados') {

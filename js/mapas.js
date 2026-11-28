@@ -6,6 +6,7 @@ App.modulos.mapas = {
   atualId: null,     // mapa local aberto
   atualNuvem: null,  // mapa da nuvem aberto
   nuvemLista: [],
+  base: null,        // "assinatura" do mapa como estava ao abrir ou salvar (para saber se há mudanças não salvas)
 
   iniciar() {
     const p = document.getElementById('painel-mapas'), online = App.nuvem.ativo;
@@ -26,7 +27,7 @@ App.modulos.mapas = {
       <p class="dica">A receita é um arquivo .json com tudo o que está no mapa. Serve para guardar, mandar para outra pessoa do laboratório e, depois, para a IA montar mapas.</p>
       <div class="linha-botoes"><button id="mp-exportar" type="button">Baixar receita (.json)</button><button id="mp-importar" type="button">Abrir receita</button></div>
       <input type="file" id="mp-arquivo" accept=".json" class="oculto">`;
-    document.getElementById('mp-novo').addEventListener('click', () => this.novo());
+    document.getElementById('mp-novo').addEventListener('click', () => { if (App.modulos.inicio.podeTrocar()) this.novo(); });
     document.getElementById('mp-salvar').addEventListener('click', () => this.salvar(false));
     document.getElementById('mp-copia').addEventListener('click', () => this.salvar(true));
     document.getElementById('mp-exportar').addEventListener('click', () => {
@@ -37,7 +38,7 @@ App.modulos.mapas = {
     document.getElementById('mp-importar').addEventListener('click', () => inp.click());
     inp.addEventListener('change', async () => {
       if (!inp.files[0]) return;
-      try { const r = JSON.parse(await inp.files[0].text()); this.atualId = null; this.atualNuvem = null; await this.aplicar(r); App.aviso('Receita aberta. Clique em Salvar para guardar.'); }
+      try { const r = JSON.parse(await inp.files[0].text()); this.atualId = null; this.atualNuvem = null; await this.aplicar(r); this.base = null; App.aviso('Receita aberta. Clique em Salvar para guardar.'); }
       catch (e) { App.aviso('Arquivo de receita inválido: ' + e.message, 4000); }
       inp.value = '';
     });
@@ -91,8 +92,15 @@ App.modulos.mapas = {
     App.modulos.raio.aplicar(r.raios || []);
     App.modulos.desenho.aplicar(r.desenhos || []);
     App.modulos.dados.aplicar(r.dados_proprios || []);
+    this.base = this.assinatura(this.receita());
     this.marcarAberto();
   },
+
+  // mudanças não salvas: compara o mapa de agora com o de quando foi aberto ou salvo (a posição do mapa não conta)
+  assinatura(r) { const x = { ...r }; delete x.vista; delete x.versao; return JSON.stringify(x); },
+  vazio(r) { return !(r.camadas || []).length && !r.eleicao && !r.calor && !(r.raios || []).length && !(r.desenhos || []).length && !(r.dados_proprios || []).length; },
+  temAlteracoes() { const r = this.receita(); return !this.vazio(r) && this.assinatura(r) !== this.base; },
+  salvo() { return !!(this.atualId || this.atualNuvem); },
 
   miniatura() {
     try {
@@ -112,12 +120,13 @@ App.modulos.mapas = {
     this.atualId = item.id;
     if (!App.lsSet(this.CHAVE, lista)) { item.miniatura = ''; App.lsSet(this.CHAVE, lista); }
     if (copia) document.getElementById('titulo-mapa').value = r.titulo;
+    this.base = this.assinatura(this.receita());
     this.renderLista(); App.aviso('Mapa salvo.');
   },
 
-  async novo() {
+  async novo(titulo) {
     this.atualId = null; this.atualNuvem = null;
-    await this.aplicar({ titulo: 'Novo mapa', vista: { centro: [-46.63, -23.65], zoom: 9.7 }, mapa_base: App.estadoMapa.base, fronteira: 'distrito' });
+    await this.aplicar({ titulo: titulo || 'Novo mapa', vista: { centro: [-46.63, -23.65], zoom: 9.7 }, mapa_base: App.estadoMapa.base, fronteira: 'distrito' });
   },
 
   // ---------- mapas guardados no aparelho ----------
@@ -130,6 +139,7 @@ App.modulos.mapas = {
       <div class="acoes"><button class="mini" type="button" data-abrir="${m.id}">Abrir</button><button class="mini perigo" type="button" data-apagar="${m.id}">Apagar</button></div></div>`).join('');
     el.querySelectorAll('[data-abrir]').forEach(b => b.addEventListener('click', async () => {
       const m = this.lista().find(x => x.id === b.dataset.abrir);
+      if (!(m.id === this.atualId && !this.atualNuvem) && !App.modulos.inicio.podeTrocar()) return;
       this.atualId = m.id; this.atualNuvem = null; await this.aplicar(m.receita); App.recolherPainel();
     }));
     el.querySelectorAll('[data-apagar]').forEach(b => b.addEventListener('click', () => {
@@ -160,7 +170,7 @@ App.modulos.mapas = {
         <span>${m.dono === eu ? 'Você' : App.esc(m.autor || 'Equipe')} · ${new Date(m.atualizado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}${m.equipe ? '' : ' · só você'}</span></div>
       <div class="acoes"><button class="mini" type="button" data-abrir="${m.id}">Abrir</button><button class="mini" type="button" data-link="${m.id}" title="Copiar o link deste mapa">Link</button>
         ${this.podeAlterar(m) ? `<button class="mini perigo" type="button" data-apagar="${m.id}">Apagar</button>` : ''}</div></div>`).join('');
-    el.querySelectorAll('[data-abrir]').forEach(b => b.addEventListener('click', () => this.abrirNuvem(b.dataset.abrir)));
+    el.querySelectorAll('[data-abrir]').forEach(b => b.addEventListener('click', () => { if (b.dataset.abrir === this.atualNuvem || App.modulos.inicio.podeTrocar()) this.abrirNuvem(b.dataset.abrir); }));
     el.querySelectorAll('[data-link]').forEach(b => b.addEventListener('click', () => this.copiarLink(b.dataset.link)));
     el.querySelectorAll('[data-apagar]').forEach(b => b.addEventListener('click', async () => {
       const m = this.nuvemLista.find(x => x.id === b.dataset.apagar);
@@ -193,7 +203,7 @@ App.modulos.mapas = {
   },
   copiarLink(id) {
     const url = location.origin + location.pathname + '?mapa=' + id;
-    const ok = () => App.aviso('Link copiado. Quem tiver acesso ao saMPa abre este mapa direto.', 3500);
+    const ok = () => App.aviso('Link copiado. Quem tiver acesso ao ' + App.marca.nome + ' abre este mapa direto.', 3500);
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, () => prompt('Copie o link:', url));
     else prompt('Copie o link:', url);
   },
@@ -214,6 +224,7 @@ App.modulos.mapas = {
         if (!res.error) this.atualNuvem = res.data.id;
       }
       if (res.error) throw new Error(App.nuvem.traduzir(res.error.message));
+      this.base = this.assinatura(this.receita());
       App.aviso(equipe ? 'Mapa salvo. A equipe já pode abrir.' : 'Mapa salvo (só você vê).');
       await this.carregarNuvem();
     } catch (e) { App.aviso('Não consegui salvar: ' + e.message, 5000); }

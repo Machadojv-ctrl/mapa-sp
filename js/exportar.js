@@ -358,7 +358,7 @@ App.modulos.exportar = {
   textoRodape(op) {
     const partes = [];
     if (op.nota) partes.push(op.nota);
-    if (op.fontes) { const f = this.fontes(op); if (f) partes.push(f); partes.push(`saMPa, ${new Date().toLocaleDateString('pt-BR')}`); }
+    if (op.fontes) { const f = this.fontes(op); if (f) partes.push(f); partes.push(`${App.marca.laboratorio ? App.marca.laboratorio + ' · ' : ''}${App.marca.nome}, ${new Date().toLocaleDateString('pt-BR')}`); }
     return partes.join('  ·  ');
   },
   alturaTitulo(ctx, op, tw, u) {

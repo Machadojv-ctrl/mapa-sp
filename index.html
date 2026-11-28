@@ -12,12 +12,12 @@
 <link rel="icon" type="image/png" href="img/icone-192.png">
 <title>saMPa · Mapas</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/app.css?v=202611271755">
+<link rel="stylesheet" href="css/app.css?v=202611280721">
 </head>
 <body>
 <div id="app">
   <aside id="lateral">
-    <header class="marca">
+    <header class="marca" role="button" tabindex="0" title="Ir para a página inicial" aria-label="Ir para a página inicial">
       <div class="marca-nome">saMPa</div>
       <div class="marca-sub">Mapas da cidade de São Paulo</div>
     </header>
@@ -57,6 +57,7 @@
 
   <main id="area-mapa">
     <div id="barra">
+      <button id="btn-inicio" type="button" class="btn-icone" title="Página inicial" aria-label="Página inicial"><span class="aba-ico" data-ico="inicio"></span></button>
       <input id="titulo-mapa" type="text" value="Novo mapa" aria-label="Título do mapa" spellcheck="false">
       <button id="btn-menu-barra" type="button" class="so-celular" aria-expanded="false" aria-controls="barra-controles" aria-label="Opções do mapa"><span class="aba-ico" data-ico="menu"></span></button>
       <div class="barra-controles" id="barra-controles">
@@ -164,23 +165,25 @@
 <script src="vendor/papaparse.min.js"></script>
 <script src="vendor/xlsx.full.min.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="js/config.js?v=202611271755"></script>
-<script src="js/estado.js?v=202611271755"></script>
-<script src="js/mapa.js?v=202611271755"></script>
-<script src="js/legenda.js?v=202611271755"></script>
-<script src="js/simbolos.js?v=202611271755"></script>
-<script src="js/camadas.js?v=202611271755"></script>
-<script src="js/eleicoes.js?v=202611271755"></script>
-<script src="js/calor.js?v=202611271755"></script>
-<script src="js/raio.js?v=202611271755"></script>
-<script src="js/dados.js?v=202611271755"></script>
-<script src="js/desenho.js?v=202611271755"></script>
-<script src="js/comparar.js?v=202611271755"></script>
-<script src="js/local.js?v=202611271755"></script>
-<script src="js/mapas.js?v=202611271755"></script>
-<script src="js/nuvem.js?v=202611271755"></script>
-<script src="js/admin.js?v=202611271755"></script>
-<script src="js/exportar.js?v=202611271755"></script>
-<script src="js/main.js?v=202611271755"></script>
+<script src="js/config.js?v=202611280721"></script>
+<script src="js/marca.js?v=202611280721"></script>
+<script src="js/estado.js?v=202611280721"></script>
+<script src="js/mapa.js?v=202611280721"></script>
+<script src="js/legenda.js?v=202611280721"></script>
+<script src="js/simbolos.js?v=202611280721"></script>
+<script src="js/camadas.js?v=202611280721"></script>
+<script src="js/eleicoes.js?v=202611280721"></script>
+<script src="js/calor.js?v=202611280721"></script>
+<script src="js/raio.js?v=202611280721"></script>
+<script src="js/dados.js?v=202611280721"></script>
+<script src="js/desenho.js?v=202611280721"></script>
+<script src="js/comparar.js?v=202611280721"></script>
+<script src="js/local.js?v=202611280721"></script>
+<script src="js/mapas.js?v=202611280721"></script>
+<script src="js/inicio.js?v=202611280721"></script>
+<script src="js/nuvem.js?v=202611280721"></script>
+<script src="js/admin.js?v=202611280721"></script>
+<script src="js/exportar.js?v=202611280721"></script>
+<script src="js/main.js?v=202611280721"></script>
 </body>
 </html>

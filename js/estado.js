@@ -136,6 +136,8 @@ App.ICONES = {
   mapas: '<path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8v-17Z"/>',
   admin: '<path d="M12 3 4.5 6v5.5c0 4.8 3.2 7.8 7.5 9 4.3-1.2 7.5-4.2 7.5-9V6L12 3Z"/><path d="m9 12 2 2 4-4"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  inicio: '<path d="M4 11.5 12 4.5l8 7"/><path d="M6.5 9.8V19.5h11V9.8"/><path d="M10 19.5v-5h4v5"/>',
+  novo: '<path d="M12 5v14M5 12h14"/>',
   raio: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><path d="M12 12h8.5" stroke-dasharray="2 2"/>',
   desenho: '<path d="M4 20l1.2-4.4L16.2 4.6a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.4 18.8 4 20Z"/><path d="m14.5 6.5 3 3"/>',
   comparar: '<rect x="3" y="4.5" width="7.5" height="15" rx="1.2"/><rect x="13.5" y="4.5" width="7.5" height="15" rx="1.2"/><path d="M12 2.5v19"/>',
@@ -156,4 +158,21 @@ App.ICONES = {
 };
 App.icone = (nome) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${App.ICONES[nome] || ''}</svg>`;
 App.preencherIcones = (raiz = document) => raiz.querySelectorAll('[data-ico]').forEach(el => { if (!el.firstChild) el.innerHTML = App.icone(el.dataset.ico); });
+// Identidade visual (nome, logo, cor), definida em js/marca.js
+App.marca = Object.assign({ nome: 'saMPa', subtitulo: 'Mapas da cidade de São Paulo', laboratorio: '', logo: '', cor: '#3b4cca' }, window.SAMPA_MARCA || {});
+App.marcaHTML = (classe = '') => App.marca.logo
+  ? `<img class="marca-logo ${classe}" src="${App.esc(App.marca.logo)}" alt="${App.esc(App.marca.nome)}">`
+  : `<div class="marca-nome ${classe}">${App.esc(App.marca.nome)}</div>`;
+App.aplicarMarca = () => {
+  const M = App.marca;
+  document.title = M.nome + ' · Mapas';
+  const cab = document.querySelector('#lateral .marca');
+  if (cab) cab.innerHTML = App.marcaHTML() + `<div class="marca-sub">${App.esc(M.subtitulo)}</div>`;
+  if (/^#[0-9a-f]{6}$/i.test(M.cor) && M.cor.toLowerCase() !== '#3b4cca') {
+    const [r, g, b] = App.hexParaRgb(M.cor);
+    document.documentElement.style.setProperty('--destaque', M.cor);
+    document.documentElement.style.setProperty('--destaque-claro', `rgba(${r},${g},${b},0.1)`);
+    const t = document.querySelector('meta[name=theme-color]'); if (t) t.setAttribute('content', M.cor);
+  }
+};
 App.ehCelular = () => !document.body.classList.contains('embed') && window.matchMedia('(max-width: 760px)').matches;

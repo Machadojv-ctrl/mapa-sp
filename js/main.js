@@ -3,6 +3,7 @@
   const sel = (id) => document.getElementById(id);
   const embed = new URLSearchParams(location.search).get('embed');
   if (embed) document.body.classList.add('embed');
+  App.aplicarMarca();
   App.preencherIcones();
   if (App.ehCelular()) document.body.classList.add('folha-fechada');
 
@@ -82,6 +83,7 @@
   App.modulos.comparar.iniciar();
   App.modulos.local.iniciar();
   App.modulos.mapas.iniciar();
+  App.modulos.inicio.iniciar();
   App.modulos.exportar.iniciar();
   App.nuvem.montarConta();
   App.modulos.admin.iniciar();
@@ -116,15 +118,21 @@
     App.modulos.comparar.modoEmbed();
   } else {
     // Sessão: guarda o mapa aberto para reabrir onde parou
-    const sessao = App.lsGet('sampa.sessao', null);
+    // na versão online, cada pessoa tem a sua sessão (útil quando o mesmo aparelho é usado por mais de uma)
+    const CHAVE_SESSAO = App.nuvem.ativo ? 'sampa.sessao.' + App.nuvem.usuario.id : 'sampa.sessao';
+    const sessao = App.lsGet(CHAVE_SESSAO, null);
     if (sessao) {
-      try { await App.modulos.mapas.aplicar(sessao.receita); App.modulos.mapas.atualId = sessao.id || null; App.modulos.mapas.atualNuvem = sessao.nuvem || null; }
+      try {
+        await App.modulos.mapas.aplicar(sessao.receita); App.modulos.mapas.atualId = sessao.id || null; App.modulos.mapas.atualNuvem = sessao.nuvem || null;
+        if ('base' in sessao) App.modulos.mapas.base = sessao.base;
+      }
       catch (e) { console.warn(e); }
     }
     // link direto para um mapa da equipe (?mapa=...)
     const linkMapa = new URLSearchParams(location.search).get('mapa');
     if (linkMapa && App.nuvem.ativo) { await App.modulos.mapas.abrirNuvem(linkMapa); history.replaceState(null, '', location.pathname); }
-    const guardar = () => App.lsSet('sampa.sessao', { id: App.modulos.mapas.atualId, nuvem: App.modulos.mapas.atualNuvem || null, receita: App.modulos.mapas.receita() });
+    else App.modulos.inicio.abrir(true);
+    const guardar = () => App.lsSet(CHAVE_SESSAO, { id: App.modulos.mapas.atualId, nuvem: App.modulos.mapas.atualNuvem || null, base: App.modulos.mapas.base, receita: App.modulos.mapas.receita() });
     setInterval(guardar, 15000);
     window.addEventListener('beforeunload', guardar);
     window.addEventListener('pagehide', guardar);
